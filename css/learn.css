@@ -1,0 +1,963 @@
+/* base.css gives html AND body height:100%, which makes body (not the
+   viewport) the actual scrolling element here — scroll-behavior has to be
+   set on whichever element truly scrolls */
+html,
+body {
+  scroll-behavior: smooth;
+}
+
+.intro-section {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 80vh;
+  background: #ffffff;
+}
+
+/* container (.intro-section) is sized by the viewport; this image is sized
+   and positioned independently inside it, like .gif-frame-img — resizing
+   the container never rescales the image, it only changes how much of it
+   is visible */
+.intro-bg-img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 95%;
+  transform: translate(-50%, -50%);
+  z-index: 0;
+}
+
+.intro-shape {
+  position: absolute;
+  bottom: 0;
+  width: calc(3 * var(--grid-col-width) + 2 * var(--grid-gap));
+}
+
+/* circle, cols 1-3 */
+.intro-shape--circle {
+  position: absolute;
+  left: var(--grid-margin-x, 1.875rem);
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: var(--grey-3);
+}
+
+/* line as long as 3 columns, cols 4-6, rotated 45deg on itself —
+   lengthened by sqrt(2) and re-centered so it still reaches the column
+   edges once rotated, crossing at the same height as the circle/square
+   centers */
+.intro-shape--line {
+  bottom: calc(
+    (3 * var(--grid-col-width) + 2 * var(--grid-gap)) / 2
+  );
+  left: calc(
+    var(--grid-margin-x, 1.875rem) + 3 * var(--grid-col-width) + 3 *
+      var(--grid-gap) -
+      (3 * var(--grid-col-width) + 2 * var(--grid-gap)) * 0.20710678
+  );
+  width: calc(
+    (3 * var(--grid-col-width) + 2 * var(--grid-gap)) * 1.41421356
+  );
+  height: 4px;
+  margin-bottom: -2px;
+  background: var(--grey-3);
+  transform: rotate(45deg);
+}
+
+/* square, cols 7-9 */
+.intro-shape--square {
+  position: absolute;
+  left: calc(
+    var(--grid-margin-x, 1.875rem) + 6 * var(--grid-col-width) + 6 *
+      var(--grid-gap)
+  );
+  aspect-ratio: 1 / 1;
+  background: var(--grey-3);
+}
+
+/* hidden for now (not removed) so .intro-text keeps its line-height box —
+   the horizontal rule and number axis below it are positioned in em units
+   off that box and would otherwise shift if it collapsed to 0 */
+.intro-text-words {
+  visibility: hidden;
+}
+
+.intro-text {
+  position: relative;
+  margin: 0 var(--grid-margin-x, 1.875rem) 60px;
+  font-family: "Aeonik TRIAL";
+  font-weight: 100;
+  font-size: clamp(48px, 8vw, 140px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--grey-1);
+}
+
+
+
+/* wraps the nav AND all 4 main sections (Numbers/Addition/Multiplication/
+   Complex Operations), so the sticky nav has room to stick through the
+   whole page, not just the first section */
+.learn-content-wrap {
+  position: relative;
+  /* padding, not margin, so it doesn't collapse through into the sticky
+     menu's own container (.point-line-plane-wrap, absolute inset:0 here) —
+     it only pushes the in-flow content down, same as a plain margin
+     would look, but without dragging the menu down with it */
+  padding-top: 250px;
+  /* room after the last lesson (Complex Operations) so it doesn't end
+     flush against the bottom edge of the page */
+  padding-bottom: 150px;
+}
+
+/* marks the end of col 2 itself — right at its own right edge, before the
+   gap that follows it, so it doesn't sit flush against col 3's content
+   (see .point-line-plane, the cols 1-2 sidebar this divides from the rest)
+   — running the full height of the content below the hero image.
+   top:0/bottom:0 against .learn-content-wrap (not the viewport) is what
+   makes it start exactly there instead of at the page's very top */
+.learn-col-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(
+    var(--grid-margin-x, 1.875rem) + 2 * var(--grid-col-width) +
+      var(--grid-gap)
+  );
+  width: 1px;
+  background: var(--grey-3);
+}
+
+/* absolutely positioned at full height of .learn-content-wrap so it doesn't
+   push the sections down, but still gives the sticky child inside it a real
+   range to stick within — a zero-height wrapper gives sticky no room to move.
+   Its own box spans the full width/height of the content column (inset:0),
+   not just the cols 1-2 the sidebar actually renders in, so without
+   pointer-events:none here it silently swallows clicks meant for anything
+   underneath it across the ENTIRE page (e.g. the lesson dropdown headers in
+   cols 7-9) — only its two actual interactive children get it back. */
+.point-line-plane-wrap {
+  position: absolute;
+  inset: 0;
+  margin-top: 80px;
+  overflow: visible;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.point-line-plane-wrap > .point-line-plane,
+.point-line-plane-wrap > .point-line-plane-handle {
+  pointer-events: auto;
+}
+
+/* cols 3-6, right where .learn-content-wrap starts — just below the hero
+   image. title + body text share this one positioned box so the body
+   naturally sits below the title in normal flow, instead of two separate
+   absolute offsets that would need re-syncing by hand */
+.intro-copy {
+  position: absolute;
+  top: 18px;
+  left: calc(
+    var(--grid-margin-x, 1.875rem) + 2 * var(--grid-col-width) + 2 *
+      var(--grid-gap)
+  );
+  width: calc(4 * var(--grid-col-width) + 3 * var(--grid-gap));
+}
+
+/* an intro paragraph now, not a heading — same body-copy style as
+   .gif-caption elsewhere on the page. Fills the full cols 3-6 box
+   (.intro-copy) instead of the heading's narrower 3-col inset. */
+.intro-subtitle {
+  width: 100%;
+  font-family: "Rhetorik Serif";
+  font-weight: 300;
+  font-size: 9pt;
+  line-height: 1.25;
+  color: var(--grey-1);
+}
+
+.intro-copy-body {
+  display: none; /* taken out for now, not deleted */
+  margin-top: 170px;
+  font-family: "Rhetorik Serif";
+  font-weight: 400;
+  font-size: 8pt;
+  text-transform: uppercase;
+  text-align: justify;
+  text-align-last: justify;
+  /* a single word has no spaces for ordinary justify to stretch — this
+     spreads the individual LETTERS instead, so "M" sits flush on col 3's
+     left edge and "S" flush on col 6's right edge, growing/shrinking the
+     letter-spacing (not the box) as the viewport resizes */
+  text-justify: inter-character;
+  color: var(--grey-3);
+}
+
+/* "Point / Line / Plane", stacked, cols 1-2 — stays fixed once scrolled
+   to, while the gifs-section (cols 3-9) keeps scrolling past it */
+.point-line-plane {
+  position: sticky;
+  top: calc(var(--nav-height, 42px) + 50px);
+  margin-left: var(--grid-margin-x, 1.875rem);
+  width: calc(2 * var(--grid-col-width) + var(--grid-gap));
+}
+
+.point-line-plane > p,
+.point-line-plane > a {
+  display: block;
+  margin: 0 0 5px;
+  font-family: "Aeonik TRIAL";
+  font-weight: 500;
+  font-size: 9pt;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  color: var(--grey-1);
+  text-decoration: none;
+  opacity: 0.35;
+}
+
+/* only titles with a real section to jump to are links — show that they're
+   clickable; the plain <p> titles (no section built yet) stay unclickable */
+.point-line-plane > a {
+  cursor: pointer;
+}
+
+/* the title of the section currently being scrolled through is full opacity,
+   same idea as the panel's active/disabled dropdown titles */
+.point-line-plane-title.is-active {
+  opacity: 1;
+}
+
+.point-line-plane > p:last-child,
+.point-line-plane > a:last-child {
+  margin-bottom: 0;
+}
+
+/* each main title's 4 subsection subtitles — an accordion: closed by
+   default (0fr row = 0 height), js/learn.js adds .is-open to whichever
+   title's dropdown matches the section currently scrolled into view, and
+   removes it from the other 3. grid-template-rows (not height) animates
+   cleanly to/from an unknown content height. */
+.point-line-plane-subtitles {
+  position: relative;
+  display: grid;
+  grid-template-rows: 0fr;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.35s ease;
+}
+
+.point-line-plane-subtitles.is-open {
+  grid-template-rows: 1fr;
+  /* no top margin — the line (see .track below) now starts right at the
+     title's own edge instead of leaving a blank gap above it. bottom:
+     same 5px gap used between closed titles, the only blank stretch left */
+  margin: 0 0 5px;
+  opacity: 1;
+  transition:
+    grid-template-rows 0.5s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.4s ease 0.05s;
+}
+
+/* the grid item being animated by .is-open's 0fr/1fr track: this one has
+   to be able to shrink all the way to zero, so it carries NO padding of
+   its own (box-sizing:border-box can't compress a box below its own
+   padding, which would leave a leftover gap between titles even closed) */
+.point-line-plane-subtitles-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* the padding/line live on this child instead — -inner just clips it away
+   entirely when closed, so this box's own minimum size never matters */
+.point-line-plane-subtitles-track {
+  position: relative;
+  /* the line (bound to this box's own edges) now covers this padding on
+     both sides too, so it runs from right after the title down to right
+     before the next one, with the subtitle text inset within it */
+  padding: 22px 0;
+}
+
+/* tiny horizontal tick between the line and the numbers, moving to
+   whichever subtitle is currently active (scroll-spy, positioned by
+   js/learn.js) */
+.point-line-plane-dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 1px;
+  background: var(--grey-1);
+  transition: top 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.point-line-plane-subtitles-track a {
+  display: block;
+  margin: 0 0 3px 18px;
+  font-family: "Aeonik TRIAL";
+  font-weight: 400;
+  font-size: 9pt;
+  line-height: 1.2;
+  letter-spacing: 0.03em;
+  color: var(--grey-1);
+  text-decoration: none;
+  cursor: pointer;
+  opacity: 0.45;
+}
+
+/* the subsection currently in view (scroll-spy, set by js/learn.js) */
+.point-line-plane-subtitles-track a.is-active {
+  opacity: 1;
+}
+
+.point-line-plane-subtitles-track a:last-child {
+  margin-bottom: 0;
+}
+
+.point-line-plane-subtitle-num {
+  display: inline-block;
+  margin-right: 8px;
+  font-family: "Aeonik TRIAL";
+  font-weight: 400;
+}
+
+/* sticks at the same height as the "tac" logo once scrolled past it.
+   deliberately no z-index here — it would create a new stacking context
+   and stop mix-blend-mode from seeing the content scrolling underneath */
+.numbers-heading-group {
+  position: sticky;
+  top: var(--grid-margin-top, 1.25rem);
+  margin-top: 60px;
+  /* establishes a new block formatting context so children's margins don't
+     collapse through it — needed for .numbers-heading--index's absolute
+     offset to match .numbers-heading's actual (margin-collapsed) position */
+  overflow: hidden;
+}
+
+.numbers-heading {
+  text-align: left;
+  margin-top: 0;
+  margin-left: calc(
+    var(--grid-margin-x, 1.875rem) + 2 * var(--grid-col-width) + 2 *
+      var(--grid-gap)
+  );
+  width: calc(5 * var(--grid-col-width) + 4 * var(--grid-gap));
+  font-family: "Aeonik TRIAL";
+  font-weight: 200;
+  font-size: var(--text-3xl);
+  letter-spacing: -0.05em;
+  color: #ff695c;
+  mix-blend-mode: multiply;
+}
+
+/* "1" on col 2, same complete style as "Numbers", same line height */
+.numbers-heading--index {
+  position: absolute;
+  top: 0;
+  margin-top: 0;
+  margin-left: calc(
+    var(--grid-margin-x, 1.875rem) + var(--grid-col-width) + var(--grid-gap)
+  );
+  width: var(--grid-col-width);
+}
+
+/* dropdown header for each lesson (Numbers/Addition/Multiplication/Complex
+   Operations). Toggling it shows/hides that lesson's .gifs-section via the
+   same 0fr/1fr
+   grid trick the sidebar's own subtitle dropdowns use (see
+   .point-line-plane-subtitles), so nothing about the section itself below
+   has to change to support being collapsible. */
+.lesson-toggle {
+  position: relative;
+  display: block;
+  /* cols 4-9 — col 3 is left clear for .lesson-number */
+  width: calc(6 * var(--grid-col-width) + 5 * var(--grid-gap));
+  margin-left: calc(
+    var(--grid-margin-x, 1.875rem) + 3 * var(--grid-col-width) + 3 *
+      var(--grid-gap)
+  );
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  font-family: "Aeonik TRIAL";
+  font-weight: 200;
+  font-size: clamp(22px, calc(var(--grid-col-width) * 0.38), 54px);
+  line-height: 1.1;
+  color: var(--grey-1);
+  transition: color 0.2s ease;
+}
+
+/* on hover, and for as long as its own dropdown is open, number + title
+   both switch to that lesson's own color from the system's digit palette
+   (tier 1-10, see data/palette2.csv) — .lesson-number has no color of its
+   own (color: inherit below), so this alone covers both */
+.lesson-toggle[aria-controls="numbers"]:hover,
+.lesson-toggle[aria-controls="numbers"].is-open {
+  color: #ff4d3d;
+}
+
+.lesson-toggle[aria-controls="addition"]:hover,
+.lesson-toggle[aria-controls="addition"].is-open {
+  color: #0aceff;
+}
+
+.lesson-toggle[aria-controls="multiplication"]:hover,
+.lesson-toggle[aria-controls="multiplication"].is-open {
+  color: #a0a300;
+}
+
+.lesson-toggle[aria-controls="complex-operations"]:hover,
+.lesson-toggle[aria-controls="complex-operations"].is-open {
+  color: #00d6b3;
+}
+
+/* 1/2/3/4 — sits in col 3, one column+gap to the left of the title, same
+   type style as the title itself (inherits from .lesson-toggle) */
+.lesson-number {
+  position: absolute;
+  top: 50%;
+  left: calc(-1 * var(--grid-col-width) - var(--grid-gap));
+  transform: translateY(-50%);
+  font-family: inherit;
+  font-weight: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+
+.lesson-dropdown {
+  display: grid;
+  grid-template-rows: 0fr;
+  overflow: hidden;
+  transition: grid-template-rows 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.lesson-dropdown.is-open {
+  grid-template-rows: 1fr;
+}
+
+/* this is the element the 0fr/1fr grid track above actually measures and
+   sizes — it must carry NO padding/border of its own, or that padding
+   becomes a hard floor under the row's height even at 0fr (padding always
+   adds to a box's rendered size, independent of how small its content box
+   is told to be). overflow:hidden is what then actually clips
+   .lesson-dropdown-content's padding out of view once the row shrinks —
+   min-height:0 alone only lets the ROW shrink past the item's content
+   size, it doesn't hide what's still technically inside it. Same split
+   the sidebar's own .point-line-plane-subtitles/-inner/-track already
+   uses, for the same reason. */
+.lesson-dropdown-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* title-to-first-subsection spacing lives HERE — one level deeper than
+   the box the grid track measures — entirely separate from
+   .lesson-divider's own margin outside it, so tuning one can never
+   visually bleed into the other */
+.lesson-dropdown-content {
+  padding-top: 50px;
+}
+
+/* separates one lesson's dropdown from the next — same cols 3-9 span as
+   the toggle above. Sits closer to the title below it than to the content
+   above it (the content above already has .gifs-section's own trapped
+   margin-bottom giving it room). */
+.lesson-divider {
+  width: calc(7 * var(--grid-col-width) + 6 * var(--grid-gap));
+  margin: 15px 0 6px
+    calc(
+      var(--grid-margin-x, 1.875rem) + 2 * var(--grid-col-width) + 2 *
+        var(--grid-gap)
+    );
+  height: 1px;
+  background: var(--grey-3);
+}
+
+/* ── footer ─────────────────────────────────────────────────────────────── */
+.learn-footer {
+  margin-top: 240px;
+  padding: 24px var(--grid-margin-x, 1.875rem);
+  background: var(--grey-4);
+}
+
+.learn-footer-credit {
+  margin: 0;
+  font-family: "Aeonik TRIAL";
+  font-weight: 400;
+  font-size: 9pt;
+  letter-spacing: 0.03em;
+  color: var(--grey-2);
+}
+
+/* "close <section>" link at the bottom of each lesson's content — same
+   cols 3-9 span as .lesson-divider above it, dim by default like the
+   sidebar's own subtitle links, full color on hover */
+.lesson-close {
+  display: block;
+  width: calc(7 * var(--grid-col-width) + 6 * var(--grid-gap));
+  margin: 40px 0 0
+    calc(
+      var(--grid-margin-x, 1.875rem) + 2 * var(--grid-col-width) + 2 *
+        var(--grid-gap)
+    );
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: right;
+  cursor: pointer;
+  font-family: "Aeonik TRIAL";
+  font-weight: 400;
+  font-size: 9pt;
+  letter-spacing: 0.03em;
+  color: var(--grey-1);
+  opacity: 0.45;
+  transition: opacity 0.2s ease;
+}
+
+.lesson-close:hover {
+  opacity: 1;
+}
+
+.lesson-close-icon {
+  display: inline-block;
+  margin-right: 6px;
+  font-size: 1.15em;
+  line-height: 1;
+}
+
+.gifs-section {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 60px;
+  margin-top: 8px;
+  margin-bottom: 60px;
+  margin-left: calc(
+    var(--grid-margin-x, 1.875rem) + 6 * var(--grid-col-width) + 6 *
+      var(--grid-gap)
+  );
+  width: calc(3 * var(--grid-col-width) + 2 * var(--grid-gap));
+}
+
+
+.gif-col {
+  position: relative;
+  width: 100%;
+  /* so a nav jump doesn't land the section flush under the fixed site nav */
+  scroll-margin-top: calc(var(--nav-height, 42px) + 20px);
+}
+
+/* section number sits above the line, col 3 */
+.gif-section-num {
+  position: absolute;
+  top: 0;
+  left: calc(-4 * var(--grid-col-width) - 4 * var(--grid-gap));
+  font-family: "Aeonik TRIAL";
+  font-weight: 400;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--grey-1);
+}
+
+.gif-caption {
+  position: relative;
+  margin-top: 26px;
+  padding-top: 4px;
+  font-family: "Rhetorik Serif";
+  font-size: 9pt;
+  font-weight: 300;
+  line-height: 1.25;
+  color: var(--grey-1);
+  margin-bottom: 36px;
+}
+
+/* horizontal line spans cols 3-9, above the caption */
+.gif-caption::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: calc(-1 * var(--grid-col-width) - 1 * var(--grid-gap));
+  width: calc(7 * var(--grid-col-width) + 6 * var(--grid-gap));
+  height: 1px;
+  background: var(--grey-3);
+}
+
+/* caption sits at cols 4-6 */
+.gif-col:not(.gif-col--side) .gif-caption,
+.gif-col--side .gif-caption {
+  width: calc(3 * var(--grid-col-width) + 2 * var(--grid-gap));
+  margin-left: calc(-3 * var(--grid-col-width) - 3 * var(--grid-gap));
+}
+
+.gif-caption strong {
+  font-family: "Rhetorik Serif";
+  font-weight: 500;
+  color: var(--grey-1);
+}
+
+.gif-item {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+/* gifs sit at cols 4-6 */
+.gif-col:not(.gif-col--side) .gif-item,
+.gif-col--side .gif-item {
+  width: calc(3 * var(--grid-col-width) + 2 * var(--grid-gap));
+  margin-left: calc(-3 * var(--grid-col-width) - 3 * var(--grid-gap));
+}
+
+/* crops a bit of the gif's own whitespace so the content reads bigger,
+   while the frame itself stays within its usual column box */
+.gif-frame {
+  position: relative;
+  overflow: hidden;
+}
+
+.gif-frame-img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 118%;
+  height: 118%;
+  object-fit: cover;
+  transform: translate(-50%, -50%);
+}
+
+/* 2.1's gif needs a smaller crop than the rest, shifted left within its
+   frame so more of the content's left side shows */
+#addition-circle-intro .gif-frame-img {
+  left: 47.3%;
+  width: 110%;
+  height: 110%;
+}
+
+#addition-specific-digits .gif-frame-img {
+  width: 120%;
+  height: 120%;
+}
+
+#addition-negative-numbers .gif-frame-img {
+  width: 120%;
+  height: 120%;
+}
+
+#multiplication-specific-digits .gif-frame-img {
+  left: 49%;
+  width: 120%;
+  height: 120%;
+}
+
+#multiplication-powers-of-ten .gif-frame-img {
+  width: 105%;
+  height: 105%;
+}
+
+#multiplication-series .gif-frame-img {
+  width: 110%;
+  height: 110%;
+}
+
+/* 3.4's diagram is a plain (non-cropped) SVG — show the whole thing
+   instead of cover's crop-to-fill */
+#multiplication-negative-numbers .gif-item--wide {
+  object-fit: contain;
+}
+
+/* 2.3's gif stays the normal cols 4-6 width on bigger screens, instead of
+   the cols 4-9 that .gif-item--wide gives everything else — mobile keeps
+   the full-width behavior from the media query below */
+@media (min-width: 769px) {
+  #addition-specific-digits .gif-item--wide {
+    width: calc(3 * var(--grid-col-width) + 2 * var(--grid-gap));
+  }
+}
+
+.gif-media-row {
+  display: flex;
+  align-items: flex-start;
+}
+
+/* plain circle for 1.1 — fills the same square slot the gifs sit in.
+   container-type lets the label scale with the circle's own width (cqw)
+   instead of the viewport, so it stays proportional at any breakpoint */
+.gif-item--circle {
+  margin-top: 40px;
+  background: var(--grey-3);
+  border-radius: 50%;
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* double-width gif — same height as the normal square gif containers,
+   but spans cols 4-9 instead of 4-6 */
+.gif-item--wide {
+  aspect-ratio: auto;
+  height: calc(3 * var(--grid-col-width) + 2 * var(--grid-gap));
+}
+
+.gif-col:not(.gif-col--side) .gif-item--wide,
+.gif-col--side .gif-item--wide {
+  width: calc(6 * var(--grid-col-width) + 5 * var(--grid-gap));
+}
+
+.gif-item--square {
+  border-radius: 0;
+}
+
+.gif-item-circle-text {
+  font-family: "Aeonik TRIAL";
+  font-weight: 100;
+  font-size: 28cqw;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  color: #fff;
+  white-space: nowrap;
+  transform: rotate(-15deg) translate(-4px, -5px);
+}
+
+/* Kandinsky cover — cols 7-9, the gifs-section's own default position */
+.cover-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+}
+
+/* digits strip sits below the second gif, spanning cols 4-9 (gif's own
+   cols 4-6 plus the empty cols 7-9 beside it), a wide horizontal row */
+.digits-strip {
+  display: block;
+  margin-top: 24px;
+  margin-left: calc(-3 * var(--grid-col-width) - 3 * var(--grid-gap));
+  width: calc(6 * var(--grid-col-width) + 5 * var(--grid-gap));
+  aspect-ratio: 3826.2 / 537.95;
+}
+
+.site-nav {
+  border-bottom: none !important;
+}
+
+/* mobile-only toggle — hidden on desktop, where the sidebar is always
+   fully expanded and needs no handle */
+.point-line-plane-handle {
+  display: none;
+}
+
+/* ── mobile ───────────────────────────────────────────────────────────────
+   The desktop layout reserves cols 1-2 for the sticky "Point / Line / Plane"
+   index and runs the gif sections off at cols 7-9 — neither makes sense on
+   a 6-column mobile grid. Here the index collapses to a dot handle docked
+   in col 1 (otherwise empty); tapping it expands the full list out to the
+   right, over part of the content below
+   so every content block below can use the full 5 of 6 columns instead of
+   sharing the width with a permanent sidebar. */
+@media (max-width: 768px) {
+  .learn-content-wrap {
+    padding-top: 140px;
+  }
+
+  /* desktop-only — marks the boundary of a 2-column sidebar (cols 1-2)
+     that doesn't exist on mobile (the index collapses to a col-1 handle
+     instead, see .point-line-plane-handle below), and would otherwise cut
+     straight through the now full-width (cols 1-6) lesson titles */
+  .learn-col-divider {
+    display: none;
+  }
+
+  /* the Point/Line/Plane title/subtitle anchor index (collapsed dot handle
+     + the panel it expands into) reads as confusing on a phone screen, so
+     it's dropped entirely there — desktop keeps it. display:none here
+     hides both children (.point-line-plane-handle and .point-line-plane)
+     regardless of their own position:fixed below. */
+  .point-line-plane-wrap {
+    display: none;
+    position: static;
+    margin-top: 0;
+    height: 0;
+    overflow: visible;
+  }
+
+  /* collapsed state: a slim dot handle docked at col 1 (otherwise empty) —
+     fixed, not sticky, so it's always reachable regardless of scroll
+     position, same mechanism the nav pill itself uses */
+  .point-line-plane-handle {
+    position: fixed;
+    /* nav pill bottom sits at grid-margin-top + 20px (see .nav-mobile-pill
+       in css/layout.css) — a bit more clearance below that */
+    top: calc(var(--grid-margin-top, 1.25rem) + 30px);
+    left: var(--grid-margin-x, 1.875rem);
+    z-index: 91;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: calc(var(--grid-col-width) - var(--grid-gap));
+    height: 36px;
+    background: #f2f2f2;
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  .point-line-plane-handle-dot {
+    display: block;
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    background: transparent;
+    color: var(--grey-1);
+  }
+
+  /* expands out of the handle, to the right — col 1 (the handle's own
+     column) stays empty either way, the panel opens starting at col 2 */
+  .point-line-plane {
+    position: fixed;
+    top: calc(var(--grid-margin-top, 1.25rem) + 30px);
+    left: calc(
+      var(--grid-margin-x, 1.875rem) + var(--grid-col-width) + var(--grid-gap)
+    );
+    z-index: 90;
+    margin-left: 0;
+    width: 0;
+    max-height: 70vh;
+    padding: 0;
+    overflow: hidden;
+    background: #fff;
+    border-radius: 8px;
+    opacity: 0;
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease,
+      padding 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .point-line-plane.is-expanded {
+    width: calc(4 * var(--grid-col-width) + 3 * var(--grid-gap));
+    padding: 10px 14px;
+    opacity: 1;
+    overflow-y: auto;
+    border: 0.5px solid var(--grey-4, #e0e0e0);
+  }
+
+  /* every title/subtitle is hidden until expanded — the dot handle is the
+     only thing visible while collapsed, no single active title peeking out */
+  .point-line-plane > .point-line-plane-title {
+    display: none;
+  }
+  .point-line-plane.is-expanded > .point-line-plane-title {
+    display: block;
+  }
+
+  .point-line-plane-subtitles {
+    display: none;
+  }
+  .point-line-plane.is-expanded .point-line-plane-subtitles {
+    display: grid;
+  }
+
+  /* ── content occupies cols 2-6 (col 1 stays empty) — the gifs-section no
+     longer sits in its own right-hand column block, and its children's
+     negative margins (which used to pull them back from col 7 to col 4)
+     are zeroed out */
+  .intro-copy {
+    left: calc(
+      var(--grid-margin-x, 1.875rem) + var(--grid-col-width) + var(--grid-gap)
+    );
+    width: calc(5 * var(--grid-col-width) + 4 * var(--grid-gap));
+  }
+
+  .gifs-section {
+    margin-left: calc(
+      var(--grid-margin-x, 1.875rem) + var(--grid-col-width) + var(--grid-gap)
+    );
+    width: calc(5 * var(--grid-col-width) + 4 * var(--grid-gap));
+  }
+
+  /* full cols 1-6 — wider than .gifs-section's own cols 2-6 on purpose:
+     the dropdown header row (number + title) is independent of how its
+     content is indented once open. The number no longer has a column of
+     its own further left to sit in (col 1 is the page edge already), so
+     it moves inline instead — see the flex layout + .lesson-number
+     override just below. */
+  .lesson-toggle {
+    display: flex;
+    align-items: baseline;
+    gap: var(--grid-gap);
+    margin-left: var(--grid-margin-x, 1.875rem);
+    width: calc(6 * var(--grid-col-width) + 5 * var(--grid-gap));
+    /* the clamp's floor (22px) is what actually renders at every phone
+       width — narrow enough grid columns never reach its scaling midpoint
+       — so bump the floor itself here instead. .lesson-number inherits
+       this (font-size: inherit), so it grows along with the title */
+    font-size: 38px;
+  }
+
+  /* desktop positions this absolutely in the column to .lesson-toggle's
+     left; mobile has no such column to borrow (the toggle already starts
+     at col 1), so it becomes a normal flex child instead, sized to one
+     column's width so the title after it still lines up like desktop's
+     col-4 start does */
+  .lesson-number {
+    position: static;
+    transform: none;
+    flex: 0 0 var(--grid-col-width);
+  }
+
+  /* cols 1-6 — same full span as .lesson-toggle above, now that the
+     number lives inside that span instead of a column to its left */
+  .lesson-divider {
+    width: calc(6 * var(--grid-col-width) + 5 * var(--grid-gap));
+    margin-left: var(--grid-margin-x, 1.875rem);
+  }
+
+  .lesson-close {
+    width: calc(6 * var(--grid-col-width) + 5 * var(--grid-gap));
+    margin-left: var(--grid-margin-x, 1.875rem);
+  }
+
+  /* one column further left than the gifs-section's own col-2 start — col 1 */
+  .gif-section-num {
+    left: calc(-1 * (var(--grid-col-width) + var(--grid-gap)));
+  }
+
+  /* the line now covers cols 1-6 — one column wider than the
+     gifs-section's own box, same as the number's column, so it still
+     starts flush with .gif-section-num above */
+  .gif-caption::before {
+    left: calc(-1 * (var(--grid-col-width) + var(--grid-gap)));
+    width: calc(6 * var(--grid-col-width) + 5 * var(--grid-gap));
+  }
+
+  /* every gif/video (plain or --wide) fills the gifs-section's own box
+     exactly — cols 2-6 — instead of --wide's own cols 1-6 expansion */
+  .gif-col:not(.gif-col--side) .gif-item,
+  .gif-col--side .gif-item,
+  .gif-col:not(.gif-col--side) .gif-item--wide,
+  .gif-col--side .gif-item--wide {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  /* the paragraph fills the gifs-section's own box exactly (cols 2-6) —
+     no longer inset a further column in */
+  .gif-col:not(.gif-col--side) .gif-caption,
+  .gif-col--side .gif-caption {
+    width: 100%;
+    margin-left: 0;
+  }
+}

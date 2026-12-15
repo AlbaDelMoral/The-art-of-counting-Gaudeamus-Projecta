@@ -1,0 +1,1163 @@
+/* ── sketch pages: no scroll ─────────────────────────────────────────────── */
+body {
+  overflow: hidden;
+}
+
+/* ── p5.js canvas: hand all touch events to JavaScript ───────────────────── */
+canvas {
+  touch-action: none;
+  display: block;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PANEL DESIGN TOKENS — tweak everything here
+   ═══════════════════════════════════════════════════════════════════════════ */
+.side-panel {
+  /* ── typography ──────────────────────────────────────────────────────────── */
+  --panel-font-size: 10px; /* label + value size (both always equal)  */
+  --panel-font-weight: 400; /* Rhetorik Serif Regular */
+  --panel-label-opacity: 1; /* opacity of the parameter name           */
+  /* was 0.38 — now the 3º colour itself carries the lighter weight, not opacity */
+  --panel-value-opacity: 1;
+  --panel-letter-spacing: 0.045em; /* tracking for labels — matches section titles */
+
+  /* ── row spacing ─────────────────────────────────────────────────────────── */
+  --panel-row-pad-top: 8px; /* space above label in each row           */
+  --panel-row-pad-bottom: 4px; /* space below ruler in each row           */
+  --panel-label-gap: 2px; /* gap between label row and slider track  */
+
+  /* ── ruler ───────────────────────────────────────────────────────────────── */
+  --panel-ruler-height: 4px; /* height of the tick-mark strip           */
+  --panel-ruler-gap: 0px; /* gap between slider track and ruler      */
+  --panel-ruler-opacity: 0.28; /* darkness of each tick mark              */
+  --panel-ruler-width: 0.5px; /* width of each individual tick mark      */
+
+  /* ── slider track ────────────────────────────────────────────────────────── */
+  /* same thickness as the thumb, so the circle sits flush inside it */
+  --panel-track-height: 6px;
+  --panel-track-color: var(--grey-4);
+
+  /* ── slider thumb ────────────────────────────────────────────────────────── */
+  --panel-thumb-size: 6px; /* diameter of the circle                  */
+  --panel-thumb-color: var(--grey-2); /* 2º — same level as the variable name */
+
+  /* ── section headers (Technical / Artistic) ─────────────────────────────── */
+  --panel-section-line-color: var(--grey-1); /* the two divider lines     */
+  --panel-disabled-color: var(--grey-4); /* inactive dropdown title + its lines */
+  --panel-section-pad-y: 1px; /* space between the lines and the title   */
+  --panel-section-margin-top: 25px; /* gap above the section            */
+  --panel-section-font-size: 9px;
+  --panel-section-font-weight: 900;
+  --panel-section-letter-spacing: 0.045em; /* Illustrator tracking 45 = 45/1000 em */
+  /* fluid instead of a fixed size + one breakpoint jump: 20px on wide
+     desktop screens, scaling up smoothly to 34px by the time the viewport
+     narrows to phone width, so it's never a hard cut at exactly 768px */
+  --panel-title-size: clamp(20px, 40.4px - 1.7vw, 34px);
+
+  /* ── panel shell ─────────────────────────────────────────────────────────── */
+  --panel-columns: 2; /* how many grid columns the panel spans */
+  /* content width: N columns + the gaps between them */
+  --panel-content-width: calc(
+    var(--panel-columns) * var(--grid-col-width) + (var(--panel-columns) - 1) *
+      var(--grid-gap)
+  );
+  /* box width: content width + one trailing gap, so the box (and its background)
+     reaches the divider line instead of stopping at the content's own edge */
+  --panel-width: calc(var(--panel-content-width) + var(--grid-gap));
+  --panel-min-width: 160px;
+  --panel-max-width: none; /* no cap — keeps tracking the grid at any viewport width */
+  --panel-bg: rgba(255, 255, 255, 1);
+  --panel-padding-h: var(--grid-margin-x, 1.875rem); /* left / right inner
+    padding — same as the page's own margin, so the sheet's content lines
+    up with everything else instead of using its own arbitrary inset */
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PANEL SHELL
+   ═══════════════════════════════════════════════════════════════════════════ */
+.side-panel {
+  position: fixed;
+  /* reaches the very top edge of the page, behind the (transparent) navbar */
+  top: 0;
+  /* box reaches the true left edge of the page, not column 1 — the grid
+     margin is added back as left padding below so the content itself still
+     lines up at column 1 like before */
+  left: 0;
+  width: calc(var(--panel-width) + var(--grid-margin-x, 1.875rem));
+  min-width: var(--panel-min-width);
+  max-width: var(--panel-max-width);
+  height: 100vh;
+  border-radius: 0;
+  background: var(--panel-bg);
+  /* right padding reserves the trailing gap so slider content stops at the
+     content edge (column 2's end) while the box/background behind it
+     still reaches the divider; left padding restores the grid margin so
+     content still starts at column 1 even though the box itself starts
+     at the page edge */
+  padding: calc(var(--nav-height) + 40px) var(--grid-margin-x, 1.875rem) 24px
+    var(--grid-margin-x, 1.875rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  z-index: 50;
+  font-family: "KMRWaldenburg", sans-serif;
+  font-weight: 500;
+  font-size: var(--panel-font-size);
+  letter-spacing: 0;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* scrolls when content overflows, but the scrollbar itself stays hidden */
+  scrollbar-width: none;
+}
+
+.side-panel::-webkit-scrollbar {
+  display: none;
+}
+
+/* ── frosted hover reveal (same behaviour as .learn-nav:hover) — on
+   hover-capable devices the panel sits dimmed and transparent until the
+   cursor is actually over it, then tints grey and blurs the canvas behind
+   it. Scoped to (hover: hover) so touch devices keep the plain always-on
+   panel from the mobile rules below.
+
+   The frosted background (color + blur) lives on ::before, not on the
+   panel itself, and that pseudo's blur radius is CONSTANT — only its
+   opacity ever transitions. Animating backdrop-filter's blur radius
+   directly (even 0px→0.01px→24px) is what caused the glitch: browsers
+   don't interpolate a live backdrop-capture smoothly while its radius is
+   changing, especially when the transition gets interrupted mid-flight by
+   a quick mouse-out-then-back-in. Fading the opacity of an
+   already-fully-blurred layer is cheap, standard, and interrupts cleanly.
+   The panel's OWN opacity (dimming the text/controls, separate from the
+   frosted background) still transitions normally — opacity was never the
+   problem. ───────────────────────────────────────────────────────────── */
+@media (hover: hover) and (min-width: 769px) {
+  .side-panel::before {
+    content: "";
+    /* fixed, not absolute, and with the panel's own exact box geometry
+       duplicated (not inset:0) — .side-panel scrolls its own content
+       (overflow-y:auto), and an absolutely-positioned child would scroll
+       away with it instead of staying glued to the panel's fixed position
+       on screen */
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: calc(var(--panel-width) + var(--grid-margin-x, 1.875rem));
+    min-width: var(--panel-min-width);
+    max-width: var(--panel-max-width);
+    height: 100vh;
+    z-index: -1;
+    pointer-events: none;
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    opacity: 0;
+    transition: opacity 0.3s var(--ease) 0.2s;
+  }
+
+  .side-panel {
+    /* the panel's own opacity (which multiplies on top of everything, text
+       included) fades to 0.3 at idle instead of disappearing entirely */
+    opacity: 0.4;
+    transition: opacity 0.3s var(--ease) 0.2s;
+  }
+
+  .side-panel:hover::before {
+    opacity: 1;
+    /* no delay going IN — should brighten immediately on hover */
+    transition: opacity 0.3s var(--ease);
+  }
+
+  .side-panel:hover {
+    opacity: 1;
+    transition: opacity 0.3s var(--ease);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   INTRO COPY — sits above the Calculator dropdown
+   ═══════════════════════════════════════════════════════════════════════════ */
+.panel-intro {
+  color: var(--grey-1);
+  font-family: "Aeonik TRIAL", sans-serif;
+  /* fluid, same approach as --panel-title-size: 10px on wide desktop
+     screens, scaling up smoothly to 13px by phone width */
+  font-size: clamp(11px, 15.364px - 0.364vw, 14px);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0.03em;
+  margin-bottom: 28px;
+}
+
+.panel-intro strong {
+  font-weight: 700;
+}
+
+/* divider between the slider panel and the rest of the page — sits past the
+   grid gap that follows the panel's 2nd column, not flush against it */
+.side-panel::after {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: calc(var(--grid-margin-x) + var(--panel-width));
+  width: 0.5px;
+  height: 100vh;
+  background: var(--grey-4);
+  pointer-events: none;
+  z-index: 50;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   TEXT INPUT SECTION (expression / numbers field)
+   ═══════════════════════════════════════════════════════════════════════════ */
+.custom-section {
+  padding-bottom: 14px;
+  margin-bottom: 2px;
+  margin-top: 10px;
+  border-bottom: 1px dashed var(--grey-4);
+}
+
+/* calculator section (numbers page) — no dashed divider underneath */
+.custom-section.calculator {
+  border-bottom: none;
+  margin-top: 28px; /* more breathing room below the "Calculator" title */
+}
+
+.custom-label {
+  display: block;
+  color: var(--grey-2);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.custom-input {
+  width: 100%;
+  border: none;
+  border-bottom: 0.5px solid var(--grey-2);
+  background: transparent;
+  font-family: "Rhetorik Serif", serif;
+  font-size: 12px;
+  font-weight: 400;
+  padding: 4px 0;
+  outline: none;
+  color: var(--grey-2);
+}
+
+/* the default example text shown before the user types anything */
+.custom-input::placeholder {
+  color: var(--grey-4);
+}
+
+.custom-input-hint {
+  margin-top: 8px;
+  color: var(--grey-4);
+  line-height: 1.8;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CALCULATOR  (numbers page — write-your-own-numbers section)
+   ═══════════════════════════════════════════════════════════════════════════ */
+.calc-display {
+  width: 100%;
+  text-align: right;
+  border: none;
+  border-bottom: 0.5px solid var(--grey-2);
+  background: transparent;
+  font-family: "KMRWaldenburg", sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 4px 0 2px;
+  outline: none;
+  color: var(--grey-1);
+}
+
+/* the default example text shown before the user types anything */
+.calc-display::placeholder {
+  color: var(--grey-4);
+}
+
+/* shown when the typed expression couldn't be parsed — tells the viewer
+   it's a written mistake, not the page/connection failing silently */
+.calc-error {
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  margin-top: 0;
+  font-size: 10px;
+  line-height: 1.4;
+  color: #c0392b;
+  transition: max-height 0.2s ease, opacity 0.2s ease, margin-top 0.2s ease;
+}
+
+.calc-error--visible {
+  max-height: 40px;
+  opacity: 1;
+  margin-top: 6px;
+}
+
+.calc-digit-row {
+  display: flex;
+  align-items: center;
+  /* no wrap: all 10 circles always share one row, shrinking to fit */
+  gap: 4px;
+  margin-top: 8px; /* same gap as between the button grids below */
+  /* lets the digits inside scale with the row's own rendered width (cqw),
+     not just the viewport, so they shrink/grow together with the circles */
+  container-type: inline-size;
+}
+
+.calc-digit-btn {
+  --calc-digit-color: var(--grey-2); /* 2º — calc buttons */
+  /* equal share of the row's width, width always == height (aspect-ratio),
+     so it scales up/down with the viewport without ever deforming into an
+     oval — no max-width cap, so "0" always reaches the row's own right edge */
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0; /* without this, the digit's own intrinsic line height can
+    force the box taller than its (shrunk) width, deforming the circle into
+    an oval right before the mobile breakpoint, where circles get smallest */
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--calc-digit-color);
+  background: transparent;
+  color: var(--calc-digit-color);
+  font-family: "Aeonik TRIAL", sans-serif;
+  font-size: 3.8cqw; /* scales with the row's width, same as the circles themselves */
+  font-weight: 400;
+  line-height: 1; /* a line box taller than the glyph itself (the font's
+    default line-height) throws off vertical centering inside the circle —
+    flexbox centers the LINE BOX, not the glyph's own ink */
+  padding: 0;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.calc-digit-btn:hover {
+  background: var(--calc-digit-color);
+  color: #fff;
+}
+
+.calc-op-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  row-gap: 8px;
+  column-gap: 4px;
+  margin-top: 8px; /* same gap as between this grid and the action grid below */
+}
+
+.calc-btn {
+  background: var(--panel-track-color); /* same grey as the slider track */
+  border: none;
+  border-radius: 999px;
+  padding: 6px 4px;
+  font-family: "Aeonik TRIAL", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  color: var(--grey-2);
+  text-align: center;
+  cursor: pointer;
+}
+
+.calc-btn:hover {
+  background: var(--grey-2);
+  color: #fff;
+}
+
+.calc-row {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.calc-clear-btn,
+.calc-equals-btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* AC/= on top, random/erase below — same 2-column shape as the op grid.
+   margin-top matches the grids' own gap, so the op-grid/action-grid seam
+   reads as just another row gap, not a different-sized break. */
+.calc-action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  row-gap: 8px;
+  column-gap: 4px;
+  margin-top: 8px;
+}
+
+.calc-random-btn {
+  width: 100%;
+  margin-top: 4px;
+  text-transform: uppercase;
+}
+
+/* reset the standalone-button sizing above — inside the grid, random (and
+   everything else here) is just a plain grid cell like its siblings */
+.calc-action-grid .calc-random-btn {
+  width: auto;
+  margin-top: 0;
+}
+
+.panel-export-btn {
+  margin-top: 12px;
+  border-radius: 999px;
+}
+
+/* a fixed gap rather than margin-top:auto — auto pushes these all the way
+   to the panel's bottom edge when content is short, but shrinks to ~0 (and
+   reads as cramped right under Artistic Variables' closing line) once the
+   dropdown is open and content fills the panel. A fixed gap stays
+   consistent in both cases. */
+.panel-export-btn:not(.panel-export-svg-btn) {
+  margin-top: 60px;
+}
+
+.panel-export-svg-btn {
+  margin-top: 6px;
+}
+
+/* plain wrapper on desktop — the two buttons inside still stack via
+   their own widths/margins above, untouched here */
+.panel-export-row {
+  display: contents;
+}
+
+.calc-random-btn {
+  background: transparent;
+  border: 0.5px solid var(--grey-2);
+  color: var(--grey-2);
+}
+
+.calc-random-btn:hover {
+  background: var(--grey-2);
+  color: #fff;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SECTION HEADERS  (Technical / Artistic)
+   ═══════════════════════════════════════════════════════════════════════════ */
+.panel-section {
+  margin: var(--panel-section-margin-top) 0 10px 0;
+  padding: var(--panel-section-pad-y) 0;
+  border-top: 0.5px solid var(--panel-section-line-color);
+  border-bottom: 0.5px solid var(--panel-section-line-color);
+}
+
+.panel-section-title {
+  display: block;
+  font-family: "Aeonik TRIAL", sans-serif;
+  font-weight: 350;
+  font-size: var(--panel-title-size);
+  letter-spacing: var(--panel-section-letter-spacing);
+  color: var(--panel-section-line-color);
+  text-transform: lowercase;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   COLLAPSIBLE "TECHNICAL VARIABLES" DROPDOWNS (Numbers / Addition &
+   Subtraction / Multiplication) — accordion: clicking a title expands its
+   sliders and collapses the others. Uses the CSS grid 0fr→1fr trick so it
+   animates smoothly without needing to know the content's height in JS.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.panel-dropdown-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  user-select: none;
+  cursor: pointer;
+  /* tighter than the general .panel-section margin — these three titles sit
+     one after another and shouldn't read as far-apart standalone sections */
+  margin: 2px 0 5px 0;
+  /* no border of its own — the line above comes from the previous
+     .panel-dropdown's trailing border-bottom (or, for the very first
+     dropdown, the explicit border-top added below); a second border here
+     would double up with it */
+  border-top: none;
+  border-bottom: none;
+}
+
+/* only the first dropdown needs its own top line — every later one already
+   gets a top line for free, since it's the previous dropdown's bottom line */
+.panel-dropdown:first-of-type .panel-dropdown-toggle {
+  border-top: 0.5px solid var(--panel-section-line-color);
+}
+
+/* the curtain line: sits after the (possibly expanded) content, so it moves
+   down as the dropdown opens and back up as it closes. Doubles as the next
+   dropdown's (or next .panel-section's) top line, so neither adds its own. */
+.panel-dropdown {
+  border-bottom: 0.5px solid var(--panel-section-line-color);
+}
+
+.panel-dropdown + .panel-section {
+  border-top: none;
+}
+
+/* Only the active mode's dropdown can be opened — the others are shown
+   disabled/greyed, not clickable, since the calculator input (not the user
+   clicking a title) decides which mode/dropdown is active. A dedicated
+   lighter grey (rather than opacity) so the title AND its lines fade
+   together, consistently. */
+.panel-dropdown:not(.panel-dropdown--open) .panel-dropdown-toggle {
+  pointer-events: none;
+  border-top-color: var(--panel-disabled-color);
+}
+
+.panel-dropdown:not(.panel-dropdown--open)
+  .panel-dropdown-toggle
+  .panel-section-title,
+.panel-dropdown:not(.panel-dropdown--open)
+  .panel-dropdown-toggle
+  .panel-dropdown-arrow {
+  color: var(--panel-disabled-color);
+}
+
+.panel-dropdown:not(.panel-dropdown--open) {
+  border-bottom-color: var(--panel-disabled-color);
+}
+
+/* +/− toggle icon — same size and weight as the title it sits beside,
+   instead of a small rotating arrow. The glyph itself (+ open / − close) is
+   swapped in JS based on the dropdown's open/collapsed state. */
+.panel-dropdown-arrow {
+  display: inline-block;
+  font-family: "Aeonik TRIAL", sans-serif;
+  font-weight: 350;
+  font-size: var(--panel-title-size);
+  color: var(--panel-section-line-color);
+}
+
+/* "Artistic variables" — built from the same dropdown shell as Calculator,
+   a real collapsible accordion everywhere (desktop included), just not
+   tied to a mode. Keeps the extra breathing room above it that it had
+   back when it was a plain, non-dropdown .panel-section. */
+.panel-dropdown--standalone {
+  margin-top: var(--panel-section-margin-top);
+}
+
+/* unlike Numbers/Operations/Multiplication, Artistic Variables can't rely
+   on borrowing the previous dropdown's border-bottom for its "line above" —
+   that previous dropdown is one of the three mode sections, which renders
+   its border in a muted disabled grey whenever it isn't the active mode
+   (see the :not(.panel-dropdown--open) rules above), making the borrowed
+   line nearly invisible most of the time. Giving it its own explicit,
+   always-correctly-colored top border (the same treatment the very first
+   dropdown, Calculator, already gets) fixes that. */
+.panel-dropdown--standalone .panel-dropdown-toggle {
+  border-top: 0.5px solid var(--panel-section-line-color);
+}
+
+.panel-dropdown-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.35s ease,
+    opacity 0.25s ease;
+}
+
+/* manually collapsed by clicking the active dropdown's own title */
+.panel-dropdown--open:not(.panel-dropdown--collapsed) .panel-dropdown-content {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.panel-dropdown-content-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* breathing room between the last slider and the curtain line below it —
+   scoped to the open state only, since padding (unlike content height)
+   doesn't collapse to 0 when the dropdown closes, so applying it
+   unconditionally would push the closed line down too. */
+.panel-dropdown--open:not(.panel-dropdown--collapsed) .panel-dropdown-content-inner {
+  padding-bottom: 20px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SLIDER ROWS
+   ═══════════════════════════════════════════════════════════════════════════ */
+.slider-row {
+  padding: var(--panel-row-pad-top) 0 var(--panel-row-pad-bottom);
+  /* no border — the ruler IS the visual separator */
+}
+
+.slider-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: var(--panel-label-gap);
+}
+
+/* label on its own line, track + value below it (play.js's addRow) — scoped
+   to a direct child of .slider-row so it doesn't double up with
+   .slider-header's own margin-bottom above (that markup nests the label
+   one level deeper, inside .slider-header, so this selector never matches it) */
+.slider-row > .slider-label {
+  display: block;
+  margin-bottom: var(--panel-label-gap);
+}
+
+.slider-label {
+  color: var(--grey-2); /* 2º — variable name */
+  font-family: "Rhetorik Serif", serif;
+  font-size: var(--panel-font-size);
+  font-weight: var(--panel-font-weight);
+  letter-spacing: var(--panel-letter-spacing);
+  opacity: var(--panel-label-opacity);
+}
+
+/* track + value side by side — the value stays pinned to the row's own
+   right edge (same x position the old side-by-side header had), with the
+   shortened track just sitting to its left instead of flush against it */
+.slider-track-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.side-panel .slider-track-row input[type="range"] {
+  width: 85%; /* the "shorter rect" */
+  flex: 0 0 auto;
+}
+
+.slider-track-row .slider-value {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.slider-value {
+  color: var(--grey-2);
+  font-family: "Rhetorik Serif", serif;
+  font-size: var(--panel-font-size); /* same as label — always in sync */
+  font-weight: var(--panel-font-weight);
+  opacity: var(--panel-value-opacity);
+}
+
+/* greyed out + inert whenever the current expression fixes this value
+   directly (e.g. "2+6" has its own term count, so the "length" slider can't
+   do anything) — same dedicated-grey approach as the inactive dropdown
+   titles above, not opacity, so label, value and track/thumb all fade
+   together consistently. Overriding the track/thumb color vars here (rather
+   than a new selector per pseudo-element) works because custom properties
+   inherit down into ::-webkit-slider-* / ::-moz-range-* same as any other
+   descendant. */
+.slider-row--disabled {
+  pointer-events: none;
+  --panel-track-color: var(--panel-disabled-color);
+  --panel-thumb-color: var(--panel-disabled-color);
+}
+/* some browsers (Firefox) apply their own dimming to :disabled form
+   controls regardless of the color override above, double-fading the
+   track/thumb on top of it — cancel that out so the grey swap is the only
+   thing doing the fading. */
+.slider-row--disabled input[type="range"] {
+  opacity: 1;
+}
+.slider-row--disabled .slider-label,
+.slider-row--disabled .slider-value {
+  color: var(--panel-disabled-color);
+}
+
+/* shown only under the bokeh slider, and only on phone — the effect itself
+   is desktop-only there (see _isBokehSupported() in play.js) */
+.slider-note {
+  margin: calc(-1 * var(--panel-row-pad-top) + 0.4em) 0 var(--panel-row-pad-bottom);
+  color: var(--grey-3);
+  font-family: "KMRWaldenburg", sans-serif;
+  font-size: calc(var(--panel-font-size) * 0.85);
+  font-style: italic;
+  opacity: var(--panel-value-opacity);
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .slider-note {
+    display: block;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   COLOR PICKER ROW  (background colour selector)
+   ═══════════════════════════════════════════════════════════════════════════ */
+.color-row {
+  padding: var(--panel-row-pad-top) 0 var(--panel-row-pad-bottom);
+}
+
+/* title on its own line, pill underneath — same shape as the slider rows.
+   The pill's solid fill starts right at its own box edge, while a slider's
+   visible track line sits inset within its (taller) hit-area box and gets
+   vertically centered against the value span, so matching --panel-label-gap
+   alone still reads as tighter here — add that extra inset back in. */
+.color-row > .slider-label {
+  display: block;
+  margin-bottom: calc(var(--panel-label-gap) + 4.5px);
+}
+
+.color-picker-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 85%; /* same length as the sliders */
+  background: var(--panel-track-color); /* same grey as the calc buttons */
+  border-radius: 6px;
+  padding: 6px 6px 6px 12px;
+}
+
+.color-picker-hex {
+  color: var(--grey-2);
+  font-family: "Aeonik TRIAL", sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+}
+
+.color-swatch {
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  padding: 0;
+  cursor: pointer;
+  background: none;
+  flex-shrink: 0;
+}
+.color-swatch::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.color-swatch::-webkit-color-swatch {
+  border: none;
+  border-radius: 50%;
+}
+.color-swatch::-moz-color-swatch {
+  border: none;
+  border-radius: 50%;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   RULER TICK MARKS  (JS creates one .slider-tick per mark, positioned to
+   match the native thumb's actual travel — inset by half the thumb size on
+   each side, not flush with the track's 0%/100%)
+   ═══════════════════════════════════════════════════════════════════════════ */
+.slider-ruler {
+  display: none;
+  position: relative;
+  width: 100%;
+  height: var(--panel-ruler-height);
+  margin-top: var(--panel-ruler-gap);
+}
+
+.slider-tick {
+  position: absolute;
+  top: 0;
+  width: var(--panel-ruler-width);
+  height: 100%;
+  background: rgba(0, 0, 0, var(--panel-ruler-opacity));
+  transform: translateX(-50%); /* center the mark on its computed position */
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   RANGE INPUT
+   ═══════════════════════════════════════════════════════════════════════════ */
+.side-panel input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 10px; /* hit area */
+  background: transparent;
+  outline: none;
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+}
+
+/* webkit track */
+.side-panel input[type="range"]::-webkit-slider-runnable-track {
+  height: var(--panel-track-height);
+  background: var(--panel-track-color);
+  border-radius: 999px;
+}
+
+/* webkit thumb */
+.side-panel input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--panel-thumb-size);
+  height: var(--panel-thumb-size);
+  background: var(--panel-thumb-color);
+  border: none;
+  border-radius: 50%;
+  /* iOS Safari keeps a default grey halo/shadow on range thumbs even with
+     appearance:none unless these are set explicitly */
+  box-shadow: none;
+  margin-top: calc((var(--panel-track-height) - var(--panel-thumb-size)) / 2);
+  cursor: pointer;
+}
+
+/* moz track */
+.side-panel input[type="range"]::-moz-range-track {
+  height: var(--panel-track-height);
+  background: var(--panel-track-color);
+  border-radius: 999px;
+  border: none;
+}
+
+/* moz thumb */
+.side-panel input[type="range"]::-moz-range-thumb {
+  width: var(--panel-thumb-size);
+  height: var(--panel-thumb-size);
+  background: var(--panel-thumb-color);
+  border-radius: 50%;
+  border: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PANEL BUTTON  (e.g. "random" in multiplication)
+   ═══════════════════════════════════════════════════════════════════════════ */
+.panel-btn {
+  width: 100%;
+  margin-top: 10px;
+  padding: 6px 8px;
+  background: transparent;
+  border: 0.5px solid var(--grey-2);
+  color: var(--grey-2);
+  font-family: "KMRWaldenburg", sans-serif;
+  font-size: var(--panel-font-size);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.panel-btn:hover {
+  background: var(--grey-2);
+  color: #ffffff;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   BOTTOM HINT  (keyboard shortcuts)
+   ═══════════════════════════════════════════════════════════════════════════ */
+.panel-random-btn {
+  width: 100%;
+  margin-top: 16px;
+  padding: 7px 0;
+  background: var(--grey-1);
+  color: #ffffff;
+  border: none;
+  font-family: "KMRWaldenburg", sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.panel-random-btn:hover {
+  background: var(--grey-2);
+}
+
+.panel-hint {
+  margin-top: 8px;
+  color: var(--grey-4);
+  line-height: 2;
+  padding-top: 8px;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Mobile-only pill button that reveals/hides the whole panel — hidden
+   entirely outside the mobile media query below, which is the only place
+   that turns it on. */
+.mobile-panel-toggle {
+  display: none;
+}
+
+/* Dimmed backdrop behind the mobile bottom sheet — same story, hidden
+   entirely outside the mobile media query below. */
+.mobile-panel-scrim {
+  display: none;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MOBILE — panel moves from left sidebar to bottom sheet
+   ═══════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  .side-panel {
+    /* Unset left-sidebar positioning */
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+
+    /* The panel is its own container, always visible as a short rounded
+       strip holding just the toggle button (see .mobile-panel-toggle below)
+       — tapping that button grows it to show everything else. Not
+       height: 0 + a separate floating button: the chrome (rounded top
+       corners, background, shadow) is the SAME here as in the open state
+       below, just clipped short by max-height, so the peek strip and the
+       full sheet read as one container at two sizes rather than two
+       different things. */
+    height: auto;
+    min-height: 0;
+    max-height: 64px;
+    border-top: 0.5px solid var(--grey-4);
+    border-radius: 16px 16px 0 0;
+    padding: 14px var(--panel-padding-h) 0;
+    /* plain near-opaque sheet, no backdrop-filter: combining blur with
+       border-radius on the same element is exactly the pairing that
+       pixelates in Safari (see the nav bar fix in layout.css) — avoided
+       here by not blurring at all rather than restructuring around it for
+       a frosted effect that barely read against the mostly-white canvas */
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.12);
+
+    overflow-y: hidden; /* no scrolling the collapsed peek strip */
+    overflow-x: hidden;
+    touch-action: pan-y; /* allow panel scroll, block pinch-zoom inside panel */
+    transition: height 0.3s ease, max-height 0.3s ease, padding 0.3s ease;
+  }
+
+  /* Revealed by the toggle: the same full-width title rows desktop uses
+     (.panel-dropdown-toggle's own base styling, untouched here), just
+     normally hidden — nothing expanded yet. */
+  .side-panel.side-panel--menu-open {
+    /* fixed height, not auto/max-height — same as desktop's own
+       height:100vh. A height that tracks content means the sheet's own top
+       edge keeps rising as sections expand (reads as the page scrolling
+       itself up); pinning it to one size means expanding a dropdown only
+       ever changes what's visible THROUGH the fixed window via its own
+       scroll, never the window's own position. */
+    height: 80vh; /* leaves the navbar reachable to close the sheet instead
+      of reaching the very top of the screen */
+    max-height: 80vh; /* overrides the collapsed base rule's 64px cap */
+    /* same top padding as the collapsed state (14px) so the toggle button
+       sits at the exact same spot in both — only bottom padding differs,
+       which doesn't move it */
+    padding: 14px var(--panel-padding-h) 16px;
+    overflow-y: auto; /* long content scrolls once actually open */
+  }
+
+  /* dimmed backdrop behind the sheet — tapping it closes the panel, same
+     as tapping the toggle */
+  .mobile-panel-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.32);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 49; /* just behind .side-panel's own z-index (50) */
+    transition: opacity 0.3s ease;
+  }
+
+  .mobile-panel-scrim--visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Kept to 4 of the 6 mobile grid columns, same as before, rather than
+     stretching edge to edge of the newly-revealed panel. Always visible,
+     same as on desktop — it doesn't hide when a section is expanded. */
+  .panel-intro {
+    width: 100%;
+    max-width: calc(4 * var(--grid-col-width) + 3 * var(--grid-gap));
+  }
+
+  .side-panel::after {
+    display: none; /* vertical divider only makes sense in the desktop sidebar layout */
+  }
+
+  /* On mobile, "Artistic variables" sits in the stacked list like any
+     other dropdown instead of set apart with its old extra top margin. */
+  .panel-dropdown--standalone {
+    margin-top: 0;
+  }
+
+  /* Tighter section headers — save vertical space */
+  .panel-section {
+    --panel-section-pad-y: 8px;
+    --panel-section-margin-top: 10px;
+    --panel-section-font-size: 14px;
+  }
+
+  /* titles/arrow scale fluidly via --panel-title-size — same rule as
+     desktop, no override needed here */
+
+  .panel-intro {
+    margin-top: 12px;
+    margin-bottom: 20px;
+    /* the desktop clamp (see base rule) actually grows toward phone width —
+       meant for the narrow desktop sidebar, not an actual phone screen —
+       so mobile gets its own smaller fixed size instead */
+    font-size: 12px;
+  }
+
+  /* ── mobile panel toggle — lives inside the panel itself (see
+     _createMobilePanelToggle in play.js) as its own peek content, rather
+     than a separate floating button. Same pill shape, colors and dot/×
+     icon language as the nav's own mobile "Menu" toggle (see
+     .nav-hamburger in layout.css), so the two read as one convention. ─── */
+  .mobile-panel-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: fit-content;
+    margin: 0 0 0 auto;
+    height: 34px;
+    padding: 0 14px;
+    border: none;
+    background: var(--grey-6);
+    border-radius: 999px;
+    font-family: "Rhetorik Serif", serif;
+    font-weight: 400;
+    font-size: var(--text-sm);
+    letter-spacing: 0.04em;
+    color: var(--grey-1);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .mobile-panel-toggle-icon {
+    position: relative;
+    display: block;
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+  }
+
+  .mobile-panel-toggle-dot {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    background: transparent;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .mobile-panel-toggle-x {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: rotate(-45deg) scale(0.5);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .mobile-panel-toggle-x line {
+    stroke: currentColor;
+    stroke-width: 1;
+  }
+
+  .mobile-panel-toggle--open .mobile-panel-toggle-dot {
+    opacity: 0;
+    transform: rotate(45deg) scale(0.5);
+  }
+
+  .mobile-panel-toggle--open .mobile-panel-toggle-x {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+
+  .mobile-panel-toggle-label {
+    white-space: nowrap;
+  }
+
+  /* Bigger sliders + text — small enough to miss with a finger on desktop,
+     unusable on a phone. Track height matches the thumb size (same as
+     desktop) so the circle still sits exactly inside the rect instead of
+     overflowing it, just both scaled up together for touch. */
+  .side-panel {
+    --panel-thumb-size: 12px;
+    --panel-track-height: 12px;
+    --panel-font-size: 13px;
+    --panel-ruler-height: 8px;
+    --panel-row-pad-top: 16px;
+    --panel-row-pad-bottom: 8px;
+    --panel-label-gap: 10px;
+  }
+
+  .side-panel input[type="range"] {
+    height: 28px; /* touch hit area — matches the bigger thumb */
+  }
+
+  /* Bigger calculator buttons — operator grid, clear/equals, random equation.
+     Digit circles already scale via cqw, so they're left alone, other than
+     a touch thicker outline here since it's easy to lose at phone size. */
+  .calc-btn {
+    font-size: 15px;
+    padding: 12px 6px;
+  }
+
+  .calc-digit-btn {
+    border-width: 1.5px;
+  }
+
+  .calc-op-grid {
+    row-gap: 8px;
+    column-gap: 4px;
+    margin-top: 8px; /* same as row-gap, same relationship desktop keeps */
+  }
+
+  .calc-row {
+    gap: 4px;
+  }
+
+  .calc-action-grid {
+    row-gap: 8px;
+    column-gap: 4px;
+    margin-top: 8px;
+  }
+
+  /* Export / Export SVG side by side instead of stacked — plenty of width
+     once the sheet spans the full phone screen. */
+  .panel-export-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 60px; /* same breathing room as the stacked desktop gap */
+  }
+
+  .panel-export-row .panel-export-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    margin-top: 0;
+  }
+
+  /* Compact hint text */
+  .panel-hint {
+    display: none; /* keyboard shortcuts irrelevant on touch */
+  }
+
+  /* Prevent iOS auto-zoom when tapping the text input (requires font-size ≥ 16px) */
+  .custom-input {
+    font-size: 16px;
+  }
+
+  .calc-display {
+    font-size: 22px;
+  }
+}
+
+.site-nav {
+  border-bottom: none !important;
+}

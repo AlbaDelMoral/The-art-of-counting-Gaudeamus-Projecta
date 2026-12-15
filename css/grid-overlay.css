@@ -1,0 +1,60 @@
+/* grid-overlay.css — visual guide for the page grid. Purely cosmetic/dev aid;
+   nothing else on the page is laid out against it yet. */
+
+:root {
+  --grid-columns: 9;
+  --grid-gap: 0.75rem; /* 12px */
+  /* 25px, plus the notch/status-bar safe area now that the page extends
+     fully behind it (viewport-fit=cover) — env() is 0 on devices without
+     one. Same value on every breakpoint — see the mobile override below,
+     now just matching this instead of adding its own. */
+  --grid-margin-top: calc(1.5625rem + env(safe-area-inset-top, 0px));
+  --grid-margin-x: 1.5625rem; /* 25px */
+  --grid-line-color: rgba(0, 0, 0, 0);
+  /* document.documentElement.clientWidth, kept live by
+     js/grid-overlay.js — the device's width MINUS a real scrollbar's
+     width whenever one is actually showing. 100vw doesn't reliably give
+     us this (browsers disagree on whether it already excludes the
+     scrollbar), so every formula below measures it directly instead. The
+     100vw fallback only matters for the instant before that script runs. */
+  --viewport-width: 100vw;
+  /* the real, space-reserving width of a non-overlay scrollbar, kept live
+     by the same script — see js/grid-overlay.js. 0 until that runs, same
+     as an overlay scrollbar that never takes any space to begin with. */
+  --scrollbar-width: 0px;
+
+  /* width of ONE grid column — reusable by any element that needs to span
+     a given number of columns, e.g. calc(2 * var(--grid-col-width) + var(--grid-gap)) */
+  --grid-col-width: calc(
+    (
+        var(--viewport-width) - (2 * var(--grid-margin-x)) -
+          ((var(--grid-columns) - 1) * var(--grid-gap))
+      ) /
+      var(--grid-columns)
+  );
+}
+
+@media (max-width: 768px) {
+  :root {
+    --grid-columns: 6;
+  }
+}
+
+.grid-overlay {
+  position: fixed;
+  top: var(--grid-margin-top);
+  left: var(--grid-margin-x);
+  right: calc(var(--grid-margin-x) + var(--scrollbar-width, 0px));
+  bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns), 1fr);
+  column-gap: var(--grid-gap);
+  pointer-events: none;
+  z-index: 9999;
+}
+
+.grid-overlay > div {
+  height: 100%;
+  border-left: 1px solid var(--grid-line-color);
+  border-right: 1px solid var(--grid-line-color);
+}

@@ -1,0 +1,400 @@
+/* ── site nav — full width, logo left half, links right half ─────────────── */
+.site-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--nav-height);
+  background: #ffffff00;
+  display: flex;
+  align-items: stretch;
+  z-index: 100;
+  overflow: visible;
+  border-bottom: 0.5px solid var(--grey-1);
+}
+
+/* logo — fixed to the page's top-left corner, aligned to the grid margins */
+.nav-logo-link {
+  position: fixed;
+  top: var(--grid-margin-top, 1.25rem);
+  left: var(--grid-margin-x, 1.875rem);
+  z-index: 101;
+  display: block;
+  text-decoration: none;
+}
+
+.nav-logo-img {
+  height: 20px;
+  width: auto;
+  display: block;
+}
+
+.nav-logo-mark {
+  fill: #1e1e1c;
+}
+
+.nav-logo-link--hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* three links — Home/Learn/Play, laid out as an even flex row (a fixed
+   per-column anchor per item, like before, made the gaps uneven once a
+   3rd item joined — each item's own text width throws off column math
+   that was never meant to double as inter-item spacing). The pill's own
+   box is still 3 columns wide, pinned to the right margin the same way
+   the logo is pinned to the left one — base.css's overflow-y:scroll keeps
+   that edge from moving, but right:Npx alone is measured from the full
+   window edge (scrollbar included), so + --scrollbar-width (js/grid-
+   overlay.js) is what actually keeps the margin clear of the scrollbar
+   itself rather than letting it render inside that space.
+   Vertically, everything is bottom-aligned with the logo's own bottom edge
+   (logo height: 20px, see .nav-logo-img). */
+.nav-links {
+  position: fixed;
+  top: calc(var(--grid-margin-top, 1.25rem) - 2px);
+  width: calc(3 * var(--grid-col-width) + 2 * var(--grid-gap));
+  right: calc(var(--grid-margin-x, 1.875rem) + var(--scrollbar-width, 0px));
+  height: 22px;
+  z-index: 101;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 9px;
+  background: var(--grey-6);
+  border-radius: 999px;
+  color: var(--grey-1);
+}
+
+.nav-link-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: "Rhetorik Serif", serif;
+  font-weight: 400;
+  font-size: var(--text-sm);
+  color: var(--grey-1);
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  line-height: 1;
+  transition: color var(--duration-fast) var(--ease);
+}
+
+.nav-link-item:hover {
+  color: var(--grey-1);
+}
+
+/* the page you're NOT on rests at 30% opacity; hover brings it to full —
+   this covers the item's icon too, since the icon is just another child
+   of the same anchor */
+.nav-link-item:not(.active) {
+  opacity: 0.3;
+  transition: opacity var(--duration-fast) var(--ease);
+}
+
+.nav-link-item:not(.active):hover {
+  opacity: 1;
+}
+
+/* each item's icon is permanent — it marks WHICH page that link goes to,
+   not whether it's the active one (opacity above already shows that) */
+.nav-icon {
+  display: block;
+  flex-shrink: 0;
+  width: 11px;
+  height: 11px;
+}
+
+.nav-icon-circle {
+  border-radius: 50%;
+  border: 1px solid currentColor;
+}
+
+.nav-icon-square {
+  border: 1px solid currentColor;
+  border-radius: 1px;
+}
+
+/* a diagonal line across the same 11x11 box the circle/square occupy, so
+   all three icons take up identical space regardless of their shape */
+.nav-icon-line {
+  position: relative;
+}
+.nav-icon-line::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 15px;
+  height: 1px;
+  background: currentColor;
+  border-radius: 999px;
+  transform: translate(-50%, -50%) rotate(-45deg);
+}
+
+/* ── cross-page transition — js/nav.js fakes continuity across the full
+   page reload: the page being left quickly fades itself out, then the
+   arriving page's newly-active item fades back in to full opacity. */
+.nav-link-item.active.nav-link-item--leaving {
+  opacity: 0.3;
+  transition: opacity 400ms ease;
+}
+
+.nav-link-item.active.nav-link-item--arriving {
+  opacity: 0.3;
+}
+
+.nav-link-item.active.nav-link-item--settling {
+  opacity: 1;
+  transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── mobile pill — hidden on desktop ──────────────────────────────────────── */
+.nav-mobile-pill {
+  display: none;
+}
+
+/* ── mobile nav ──────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  /* nav bar itself stays transparent at every breakpoint now — it used to
+     flip to solid white here so the dropdown "formed one seamless white
+     block from it", but that made the whole bar visibly flash white the
+     moment the viewport crossed 768px. The dropdown panel below already
+     carries its own white background, so the bar doesn't need to match it */
+
+  /* Logo fills the nav minus roughly the menu toggle's width — the toggle
+     is label-sized now (not a fixed box), so this just needs to clear it
+     generously rather than match it exactly */
+  .nav-logo-link {
+    width: calc(100% - 130px);
+  }
+
+  /* Hide desktop link bar entirely */
+  .nav-links {
+    display: none;
+  }
+
+  /* white card behind the logo/pill, phone only, on every page except home
+     (site-nav--opaque is toggled in js/nav.js). learn.css and panel.css
+     both force border-bottom: none !important on .site-nav at every
+     breakpoint (it reads as a stray line over those pages' desktop
+     layouts) — the extra class here raises specificity so this still wins
+     within the !important bucket.
+     Inset by half the page's own margin on every side (top included)
+     instead of running edge-to-edge. The logo/pill content band is always
+     [grid-margin-top, grid-margin-top + 20px] (see the "bottom-aligned
+     with the logo's own bottom edge" comment on .nav-links above), so
+     starting the card at grid-margin-top / 2 and sizing it to
+     grid-margin-top + 20px makes its top and bottom padding equal
+     (grid-margin-top / 2 each) without having to touch the logo/pill's
+     own position. */
+  .site-nav.site-nav--opaque {
+    top: calc(var(--grid-margin-top, 1.25rem) / 2);
+    left: calc(var(--grid-margin-x, 1.875rem) / 2);
+    right: calc(var(--grid-margin-x, 1.875rem) / 2);
+    width: auto;
+    height: calc(var(--grid-margin-top, 1.25rem) + 20px);
+    border-bottom: none !important;
+    border-radius: 6px;
+    /* clip-path instead of overflow:hidden — Safari can fail to clip a
+       backdrop-filter child (the ::before below) to a fixed-position
+       ancestor's overflow:hidden + border-radius, rendering the blurred
+       fill with square corners even though the box itself is rounded.
+       clip-path clips reliably in Safari regardless of compositing. */
+    clip-path: inset(0 round 6px);
+  }
+
+  /* the blur/tint lives on a pseudo-element rather than directly on
+     .site-nav — backdrop-filter (like transform/filter) makes its element
+     a new containing block for fixed-position descendants, and the logo/
+     pill are fixed children of .site-nav: putting it there shifted their
+     "top" offsets to be relative to this card instead of the viewport. A
+     pseudo has no descendants of its own, so it can't cause that.
+     .site-nav's own clip-path doesn't clip them either — they stay fixed
+     to the viewport since .site-nav itself has no transform/filter, so
+     clipping by a non-containing-block ancestor doesn't apply.
+     The rounding itself moved to .site-nav (via that clip-path) and off
+     this pseudo: Safari rasterizes a blurred + rounded element in one
+     pass and pixelates the corners, so the radius has to come from a
+     separate, unblurred clipping box instead. */
+  .site-nav.site-nav--opaque::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(233, 233, 233, 0.8); /* --grey-4 at 80% opacity */
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    z-index: -1;
+  }
+
+  /* ── mobile pill — same pill as the desktop Learn/Play one, positioned
+     exactly the same way: fixed to the same top offset and to the
+     right-hand grid margin, mirroring how the logo is fixed to the left
+     margin. Using the same positioning mechanism (not just the same look)
+     at both breakpoints is what makes crossing 768px a non-event instead
+     of a visible jump. Collapsed, it shows only the dot+"Menu" toggle;
+     tapping the toggle expands the pill LEFTWARD (right stays fixed) to
+     reveal Learn/Play — the toggle itself never moves. */
+  .nav-mobile-pill {
+    position: fixed;
+    top: calc(var(--grid-margin-top, 1.25rem) - 2px);
+    /* same right margin every other mobile content uses (see home-hero.css,
+       learn.css) — not the desktop pill's column math, which lands an
+       extra grid-gap further in than the page's actual margin. Plus
+       --scrollbar-width, same reason as the desktop pill above. */
+    right: calc(var(--grid-margin-x, 1.875rem) + var(--scrollbar-width, 0px));
+    z-index: 101;
+    display: flex;
+    align-items: center;
+    /* 0 while collapsed — Learn/Play have no width to gap against yet;
+       becomes 7px (same spacing the dot uses) once expanded, below */
+    gap: 0;
+    height: 22px;
+    /* symmetric while collapsed, so the dot+"Menu" toggle sits dead
+       centered in the pill shape */
+    padding: 0 7px;
+    background: var(--grey-6);
+    border-radius: 999px;
+    overflow: hidden;
+    transition: gap 0.35s cubic-bezier(0.22, 1, 0.36, 1), padding 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .nav-mobile-pill--open {
+    /* left padding is a touch more than right once expanded — "Learn"'s
+       flat L sits almost flush with its own box edge while "Close"'s
+       rounded e leaves trailing whitespace, so equal CSS padding reads
+       as a tighter gap on the left; this optically balances the two */
+    padding-left: 11px;
+    gap: 30px;
+  }
+
+  .nav-hamburger {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    position: relative; /* containing block for the hit-area expander below */
+    gap: 7px;
+    border: none;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+    font-family: "Rhetorik Serif", serif;
+    font-weight: 400;
+    font-size: var(--text-sm);
+    letter-spacing: 0.04em;
+    color: var(--grey-1);
+  }
+
+  /* invisible hit-area expander — the visible pill stays 22px tall, but
+     taps register across a full 44px square (WCAG thumb-friendly target
+     size) centered on the toggle, without changing how it looks */
+  .nav-hamburger::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+
+  /* dot and X are stacked in the same 11x11 box and cross-fade: the dot
+     shrinks/rotates away as the pill opens, the X rotates in to replace
+     it, right as the label flips Menu->Close */
+  .nav-hamburger-icon {
+    position: relative;
+    display: block;
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+  }
+
+  .nav-hamburger-dot {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    background: transparent;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .nav-hamburger-x {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: rotate(-45deg) scale(0.5);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .nav-hamburger-x line {
+    stroke: currentColor;
+    stroke-width: 1;
+  }
+
+  .nav-mobile-pill--open .nav-hamburger-dot {
+    opacity: 0;
+    transform: rotate(45deg) scale(0.5);
+  }
+
+  .nav-mobile-pill--open .nav-hamburger-x {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+
+  /* Learn/Play — collapsed to zero width/opacity by default so only the
+     toggle shows; expanding uses a grid-template-columns 0fr→1fr animation
+     (not width/max-width) so the reveal tracks each label's own natural
+     width exactly, with no overshoot or guessed cap. */
+  .nav-link-item.nav-mobile-link {
+    position: static;
+    display: grid;
+    grid-template-columns: 0fr;
+    transform: none;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    flex-shrink: 0;
+    font-family: "Rhetorik Serif", serif;
+    font-weight: 400;
+    font-size: var(--text-sm);
+    letter-spacing: 0.04em;
+    transition: grid-template-columns 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.25s ease;
+  }
+
+  /* the lone grid item inside .nav-mobile-link's 0fr/1fr column — keeping
+     icon+label together as ONE child here is what lets that single-column
+     grid trick still work once there's more than just the label inside */
+  .nav-mobile-link-inner {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    /* a flex container's default auto min-width is based on its content,
+       which would stop the 0fr track above from ever actually reaching 0 —
+       same reason .nav-label alone needed this below, before this wrapper
+       existed */
+    min-width: 0;
+  }
+
+  .nav-mobile-link .nav-label {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .nav-mobile-pill--open .nav-link-item.nav-mobile-link {
+    grid-template-columns: 1fr;
+    pointer-events: auto;
+  }
+
+  .nav-mobile-pill--open .nav-link-item.nav-mobile-link.active {
+    opacity: 1;
+  }
+
+  .nav-mobile-pill--open .nav-link-item.nav-mobile-link:not(.active) {
+    opacity: 0.3;
+  }
+}
